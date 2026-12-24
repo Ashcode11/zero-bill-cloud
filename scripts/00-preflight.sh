@@ -68,8 +68,8 @@ esac
 
 RAM_GB=$(( (${RAM_BYTES:-0} + 536870912) / 1073741824 ))
 VM_GB=$((RAM_GB / 2)); [ "$VM_GB" -gt 10 ] && VM_GB=10
-if [ "$VM_GB" -ge 8 ]; then pass "ram: ${RAM_GB} GB, container VM target ${VM_GB} GB"
-elif [ "$VM_GB" -ge 6 ]; then warn "ram: ${RAM_GB} GB, only ${VM_GB} GB for the VM: demos A and B only"
+if [ "$VM_GB" -ge 6 ]; then pass "ram: ${RAM_GB} GB, container VM target ${VM_GB} GB"
+elif [ "$VM_GB" -ge 4 ]; then warn "ram: ${RAM_GB} GB, ${VM_GB} GB for the VM: add the lab one layer at a time"
 else fail "ram: ${RAM_GB} GB, only ${VM_GB} GB for the VM: too small for this design"; fi
 
 if [ "${CPUS:-0}" -ge 8 ]; then pass "cpus: $CPUS"
@@ -82,7 +82,7 @@ elif [ "${FREE_GB:-0}" -ge 35 ]; then warn "free disk: ${FREE_GB} GB, 60 GB is c
 else fail "free disk: ${FREE_GB:-0} GB, need at least 35 GB"; fi
 
 say ""; say "-- Ports (localhost)"
-for entry in 4566:Floci 6500:Floci-EKS 3000:Forgejo 3001:Grafana 8080:dashboard; do
+for entry in 4566:Floci 6500:Floci-EKS 3000:Forgejo 3001:Grafana 8088:dashboard; do
   port="${entry%%:*}"; name="${entry#*:}"
   if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
     owner=""

@@ -50,20 +50,19 @@ Single runs: these are checks, not benchmarks. A process kill is gentler than a 
 
 **Not tested yet:** Floci 2.5.0, arm64, OpenTofu against Floci, EKS, KEDA against Floci SQS.
 
-## Memory budget for an 8 GB container VM (assumed)
+## Memory plan (assumed)
 
-| Part | Budget (MB) |
-|---|---:|
-| Floci | 600 |
-| EKS (k3s container) | 1,200 |
-| KEDA | 300 |
-| Flux | 300 |
-| Forgejo | 350 |
-| Generator, workers, dashboard | 300 |
-| **Core total** | **3,050** |
-| Optional: Prometheus and Grafana | 750 |
-| Optional: Kyverno | 350 |
-| **Total with options** | **4,150** |
+The demo laptop has 8 GB of RAM, so its container VM gets about 4 GB. The lab is added in layers,
+and each layer must pass before the next one starts.
+
+| Layer | Adds | Demos it allows | Layer (MB) | Running total (MB) |
+|---|---|---|---:|---:|
+| 1. Core | Floci, generator, workers, dashboard | Build, crash, delete | 900 | 900 |
+| 2. Scaling | EKS (k3s), KEDA | Lunch rush | 1,500 | 2,400 |
+| 3. Delivery | Forgejo, Flux | Git commit updates the app | 650 | 3,050 |
+
+In layer 1 the workers run as plain containers. Prometheus, Grafana and Kyverno (about 1,100 MB)
+do not fit on this laptop and stay optional for larger ones.
 
 ## Versions and licences
 
@@ -75,7 +74,7 @@ Single runs: these are checks, not benchmarks. A process kill is gentler than a 
 | k3s | Kubernetes 1.36 | Apache-2.0 | documented |
 | KEDA | 2.21.2 | Apache-2.0 | documented, tested by KEDA on Kubernetes 1.34 to 1.36 |
 | Flux | 2.10.2 | Apache-2.0 | documented, needs Kubernetes 1.35 or later |
-| Forgejo LTS | 15.0.14 | GPL-3.0-or-later | licence from memory, recheck |
+| Forgejo LTS | 15.0.14 | GPL-3.0-or-later | documented |
 | Colima | 0.10.3 | MIT | documented |
 | Prometheus | 3.16.0 | Apache-2.0 | documented |
 | Grafana | 13.4.1 | AGPL-3.0 | documented |
