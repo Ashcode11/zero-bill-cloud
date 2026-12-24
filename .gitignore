@@ -1,0 +1,11 @@
+# Host details and runtime output stay local
+/logs/*
+!/logs/.gitkeep
+# Credentials are generated at runtime, never committed
+/.runtime/
+.env
+.env.*
+*.key
+*.pem
+kubeconfig*
+.DS_Store
