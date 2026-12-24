@@ -1,6 +1,7 @@
 # Zero Bill Cloud
 
-A production-style, real-time cloud lab built from open source components. A fictional
+A production-style, real-time cloud lab built from open source components, with AWS-style
+services emulated locally by [Floci](https://github.com/floci-io/floci). A fictional
 Lucknow food-order stream flows through Kubernetes on one laptop, built for a
 FOSS United Lucknow meetup talk.
 
@@ -20,11 +21,11 @@ The check is read-only apart from a log in `./logs`, which Git ignores.
 
 ```mermaid
 flowchart LR
-  G[Order generator] --> N[NATS JetStream]
+  G[Order generator] --> N[SQS queue on Floci]
   N --> W[Workers]
   W --> P[(PostgreSQL)]
   P --> D[Live dashboard]
-  K[KEDA] -. scales on queue lag .-> W
+  K[KEDA] -. scales on queue depth .-> W
   F[Forgejo] --> X[Flux] -. deploys .-> W
 ```
 
@@ -57,6 +58,9 @@ See [docs/phase-0.md](docs/phase-0.md) for sizing, versions, licences and design
 This is a learning lab, not a production platform. One physical machine cannot give real
 high availability, and there are no availability zones, cloud IAM or cloud load balancers.
 All order data is synthetic.
+
+Floci emulates the AWS API. It does not reproduce AWS durability, scale or IAM security, and a
+run here says nothing about how the same workload would perform or what it would cost on AWS.
 
 ## Licence
 

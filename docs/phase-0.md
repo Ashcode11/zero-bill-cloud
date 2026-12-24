@@ -1,7 +1,7 @@
 # Phase 0: sizing, versions and licences
 
 Labels: **tested** = we ran it, **documented** = the project says so, **assumed** = our estimate.
-Nothing on this page is tested yet.
+Only the Floci queue test below has been run, and not on the demo laptop.
 
 ## Memory budget for an 8 GB container VM (assumed)
 
@@ -11,7 +11,7 @@ Nothing on this page is tested yet.
 | Cilium and Hubble | 1,200 |
 | Forgejo | 350 |
 | Flux (source, kustomize controllers) | 300 |
-| NATS JetStream | 150 |
+| Floci (SQS) | 350 |
 | KEDA | 300 |
 | CloudNativePG operator | 150 |
 | PostgreSQL, 2 instances | 600 |
@@ -19,8 +19,8 @@ Nothing on this page is tested yet.
 | Grafana | 250 |
 | Kyverno, admission controller only | 350 |
 | Order generator, workers, dashboard | 300 |
-| **Total** | **6,050** |
-| **Headroom out of 8,192** | **2,142** |
+| **Total** | **6,250** |
+| **Headroom out of 8,192** | **1,942** |
 
 Phase 1 replaces these estimates with measurements, starting with the first two rows.
 
@@ -38,7 +38,7 @@ Cilium and KEDA lists.
 | Cilium | 1.20.6 | Apache-2.0 | 1.33 to 1.36 | documented |
 | Forgejo LTS | 15.0.14 | GPL-3.0-or-later | not listed | licence from memory, recheck |
 | Flux | 2.10.2 | Apache-2.0 | 1.35 and later | documented |
-| NATS Server | 2.15.4 | Apache-2.0 | not listed | documented |
+| Floci | 2.5.0 | MIT | chart needs 1.25 or later | documented |
 | KEDA | 2.21.2 | Apache-2.0 | 1.34 to 1.36 | documented |
 | CloudNativePG | 1.30.3 | Apache-2.0 | 1.34 to 1.36 | documented |
 | PostgreSQL | chosen in phase 5 | PostgreSQL Licence | n/a | licence from memory, recheck |
@@ -58,7 +58,7 @@ checked on the laptop before it is preloaded.
    Flux manages the application from then on.
 2. **Failover can lose confirmed orders.** PostgreSQL replication is asynchronous by
    default. Phase 5 uses synchronous replication: writes pause while no standby is
-   available, and NATS holds the orders. The worker acknowledges a message only after
+   available, and the queue holds the orders. The worker deletes a message only after
    the database commit.
 3. **Idempotent does not mean lossless.** A unique order ID prevents duplicates. It
    cannot recover a commit that vanished with the old primary, so demo C compares IDs.
@@ -66,3 +66,29 @@ checked on the laptop before it is preloaded.
    failover behaviour, not hardware high availability.
 5. **An open source stack can still sit on a closed host.** On macOS the operating
    system is proprietary. The lab components are open source; say so plainly.
+
+## Decision: Floci SQS replaces NATS JetStream
+
+The application uses the standard AWS SDK with a configurable endpoint, and KEDA uses its
+`aws-sqs-queue` trigger with `awsEndpoint` set to Floci. The goal is that moving to AWS changes
+configuration, not application code. That is not tested against AWS.
+
+Floci runs inside the kind cluster as one pod, without the Docker socket. Only SQS is in scope.
+Its EKS, RDS and Lambda features are left out: each starts more containers, and kind and
+CloudNativePG already cover the cluster and the database.
+
+### Queue test (tested)
+
+Floci 2.6.0 native binary, Linux amd64, 2 CPUs, 24 December 2026. 2,000 messages were sent in
+batches from 4 threads, Floci was stopped with `kill -9`, restarted, then the queue was drained.
+
+| Storage mode | Messages/s sent | Lost after `kill -9` | Peak memory seen |
+|---|---:|---:|---:|
+| `wal` | 293 | 0 | 256 MiB |
+| `persistent` | 164 | 0 | 226 MiB |
+| `hybrid` | 1,738 | queue and all messages | 251 MiB |
+
+A message that was never deleted moved to the dead-letter queue after 3 receives, in `wal` and
+`persistent` modes. We use `wal`. One run per mode: this is a check, not a benchmark. A process
+kill is also gentler than a power cut. Version 2.5.0, arm64 and the KEDA link still need testing
+on the laptop.
