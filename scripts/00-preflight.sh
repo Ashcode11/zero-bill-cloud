@@ -82,7 +82,7 @@ elif [ "${FREE_GB:-0}" -ge 35 ]; then warn "free disk: ${FREE_GB} GB, 60 GB is c
 else fail "free disk: ${FREE_GB:-0} GB, need at least 35 GB"; fi
 
 say ""; say "-- Ports (localhost)"
-for entry in 3000:Forgejo 3001:Grafana 8080:dashboard 12000:Hubble; do
+for entry in 4566:Floci 6500:Floci-EKS 3000:Forgejo 3001:Grafana 8080:dashboard; do
   port="${entry%%:*}"; name="${entry#*:}"
   if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
     owner=""
@@ -116,11 +116,11 @@ check_tool openssl openssl version
 check_tool jq jq --version
 check_tool docker docker --version
 [ "$OS" = Darwin ] && check_tool colima colima version
-check_tool kind kind version
+check_tool tofu tofu version
+check_tool aws aws --version
 check_tool kubectl kubectl version --client
 check_tool helm helm version --short
 check_tool flux flux --version
-check_tool cilium cilium version --client
 
 say ""; say "-- Container engine"
 if command -v docker >/dev/null 2>&1; then
@@ -135,9 +135,9 @@ fi
 if [ "$OS" = Darwin ] && command -v colima >/dev/null 2>&1; then
   say "INFO  colima profiles:"; run_limited 15 colima list | tee -a "$LOG"
 fi
-if command -v kind >/dev/null 2>&1; then
-  say "INFO  existing kind clusters (will not be touched):"
-  run_limited 20 kind get clusters | tee -a "$LOG"
+if command -v docker >/dev/null 2>&1; then
+  say "INFO  existing Floci containers (will not be touched):"
+  run_limited 15 docker ps -a --filter name=floci --format '{{.Names}} {{.Image}} {{.Status}}' | tee -a "$LOG"
 fi
 
 say ""; say "== Result: $FAILS FAIL, $WARNS WARN =="
