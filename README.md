@@ -19,6 +19,13 @@ make demo           # queue 50 orders, crash, restart, count
 
 The check is read-only apart from a log in `./logs`, which Git ignores.
 
+## Why Floci
+
+[Floci](https://github.com/floci-io/floci) answers AWS commands on one local address, port 4566. Light
+services such as SQS, SNS, S3 and DynamoDB run inside it. Heavy ones such as RDS and EKS start real
+software in containers. It is MIT-licensed, needs no account, and welcomes
+[contributors](https://github.com/floci-io/floci/blob/main/CONTRIBUTING.md). This lab uses only SQS today.
+
 ## Crash demo
 
 Queue 50 orders on Floci, kill it, restart it and count every order. It needs Docker, the AWS CLI
@@ -36,7 +43,7 @@ Passed on 25 December 2026 on an 8 GB macOS arm64 laptop with Docker Desktop and
 
 ## Slides and guide
 
-- [Slides](talk/zero-bill-cloud-slides.pptx) for a 12-minute talk
+- [Slides](talk/zero-bill-cloud-slides.pptx) for a 13-minute talk
 - [Project guide](talk/zero-bill-cloud-guide.pdf) with the design, test results, limits and licences
 
 ## Planned design
