@@ -5,7 +5,7 @@ services emulated locally by [Floci](https://github.com/floci-io/floci). A ficti
 Lucknow food-order stream flows through queues, storage and Kubernetes on one laptop, built for a
 FOSS United Lucknow meetup talk.
 
-> **Status: phase 0.** The laptop check and a small crash demo exist today. The full platform is not built yet.
+> **Status: phase 0.** The laptop check, a live dashboard and a terminal crash demo exist today. The full platform is not built yet.
 
 ## Try it
 
@@ -24,9 +24,30 @@ The check is read-only apart from a log in `./logs`, which Git ignores.
 [Floci](https://github.com/floci-io/floci) answers AWS commands on one local address, port 4566. Light
 services such as SQS, SNS, S3 and DynamoDB run inside it. Heavy ones such as RDS and EKS start real
 software in containers. It is MIT-licensed, needs no account, and welcomes
-[contributors](https://github.com/floci-io/floci/blob/main/CONTRIBUTING.md). This lab uses only SQS today.
+[contributors](https://github.com/floci-io/floci/blob/main/CONTRIBUTING.md). This lab uses SQS, DynamoDB and S3 today.
+
+## Live dashboard
+
+![Dashboard while Floci is down](talk/dashboard.png)
+
+```bash
+bash scripts/10-crash-demo.sh prepare   # download Floci once, needs internet
+bash scripts/20-dashboard.sh            # then open http://localhost:8088
+```
+
+Start a lunch rush of 300 orders, kill Floci in the middle, restart it, then count. "Lost" compares
+every order ID the queue accepted with what is stored in DynamoDB. It needs Docker and Python 3.8 or
+later, nothing else. Ctrl+C removes the container and its data.
+
+The workers are threads in the dashboard, not Kubernetes pods. They follow the same rule KEDA would:
+one worker for every 10 waiting orders, up to 8. The page listens on this laptop only.
+
+Tested with the Floci 2.6.0 native binary on Linux amd64. Not tested yet with Docker or on macOS.
 
 ## Crash demo
+
+The same idea in the terminal, for the queue only.
+
 
 Queue 50 orders on Floci, kill it, restart it and count every order. It needs Docker, the AWS CLI
 and `jq`, but no AWS account.
