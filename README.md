@@ -42,7 +42,8 @@ later, nothing else. Ctrl+C removes the container and its data.
 The workers are threads in the dashboard, not Kubernetes pods. They follow the same rule KEDA would:
 one worker for every 10 waiting orders, up to 8. The page listens on this laptop only.
 
-Tested with the Floci 2.6.0 native binary on Linux amd64. Not tested yet with Docker or on macOS.
+Passed on 25 December 2026 on an 8 GB macOS arm64 laptop with Docker Desktop and Floci 2.5.0 (300 sent,
+300 found after a kill), and on Linux amd64 with the Floci 2.6.0 native binary.
 
 ## Crash demo
 
@@ -65,7 +66,7 @@ Passed on 25 December 2026 on an 8 GB macOS arm64 laptop with Docker Desktop and
 ## Slides and guide
 
 - [Slides](talk/zero-bill-cloud-slides.pptx) for a 14-minute talk
-- [Project guide](talk/zero-bill-cloud-guide.pdf) with the design, test results, limits and licences
+- [Project guide](talk/zero-bill-cloud-guide.pdf) with the problem, the design decisions, test results and ways to contribute
 
 ## Planned design
 
