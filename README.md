@@ -5,7 +5,7 @@ services emulated locally by [Floci](https://github.com/floci-io/floci). A ficti
 Lucknow food-order stream flows through queues, storage and Kubernetes on one laptop, built for a
 FOSS United Lucknow meetup talk.
 
-> **Status: phase 0.** Only the laptop check exists today. The platform is not built yet.
+> **Status: phase 0.** The laptop check and a small crash demo exist today. The full platform is not built yet.
 
 ## Try it
 
@@ -16,6 +16,20 @@ make preflight
 ```
 
 The check is read-only apart from a log in `./logs`, which Git ignores.
+
+## Crash demo
+
+Queue 50 orders on Floci, kill it, restart it and count every order. It needs Docker, the AWS CLI
+and `jq`, but no AWS account.
+
+```bash
+bash scripts/10-crash-demo.sh prepare   # download once, needs internet
+bash scripts/10-crash-demo.sh auto      # rehearse
+bash scripts/10-crash-demo.sh run       # live, press Enter between steps
+bash scripts/10-crash-demo.sh clean     # remove the demo
+```
+
+Tested with the Floci 2.6.0 native binary on Linux amd64. Not tested yet with the Docker image.
 
 ## Planned design
 
