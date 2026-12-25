@@ -29,7 +29,8 @@ bash scripts/10-crash-demo.sh run       # live, press Enter between steps
 bash scripts/10-crash-demo.sh clean     # remove the demo
 ```
 
-Tested with the Floci 2.6.0 native binary on Linux amd64. Not tested yet with the Docker image.
+Passed on 25 December 2026 on an 8 GB macOS arm64 laptop with Docker Desktop and Floci 2.5.0
+(50 sent, 50 found), and on Linux amd64 with the Floci 2.6.0 native binary.
 
 ## Planned design
 
@@ -67,7 +68,7 @@ See [docs/phase-0.md](docs/phase-0.md) for sizing, versions, licences and test r
 
 | Platform | Status |
 |---|---|
-| macOS arm64 | Not tested yet |
+| macOS arm64 | Laptop check and crash demo run |
 | Linux amd64 | Not tested yet |
 | Linux arm64 | Not tested yet |
 | macOS amd64 | Not tested yet |
