@@ -48,7 +48,13 @@ Floci 2.6.0 native binary, Linux amd64, 2 CPUs, `wal` storage, 24 December 2026,
 
 Single runs: these are checks, not benchmarks. A process kill is gentler than a power cut.
 
-**Not tested yet:** Floci 2.5.0, arm64, OpenTofu against Floci, EKS, KEDA against Floci SQS.
+### Laptop crash demo (tested)
+
+On 25 December 2026 `scripts/10-crash-demo.sh auto` passed on an 8 GB macOS arm64 laptop with Docker
+Desktop and Floci 2.5.0: 50 orders sent, `docker kill`, restart, 50 found. One run, SQS only.
+
+**Not tested yet:** the full order flow on Floci 2.5.0 or arm64, OpenTofu against Floci, EKS, KEDA
+against Floci SQS.
 
 ## Memory plan (assumed)
 

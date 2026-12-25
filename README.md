@@ -13,6 +13,8 @@ FOSS United Lucknow meetup talk.
 git clone https://github.com/Ashcode11/zero-bill-cloud.git
 cd zero-bill-cloud
 make preflight
+make demo-prepare   # download Floci once
+make demo           # queue 50 orders, crash, restart, count
 ```
 
 The check is read-only apart from a log in `./logs`, which Git ignores.
@@ -31,6 +33,11 @@ bash scripts/10-crash-demo.sh clean     # remove the demo
 
 Passed on 25 December 2026 on an 8 GB macOS arm64 laptop with Docker Desktop and Floci 2.5.0
 (50 sent, 50 found), and on Linux amd64 with the Floci 2.6.0 native binary.
+
+## Slides and guide
+
+- [Slides](talk/zero-bill-cloud-slides.pptx) for a 12-minute talk
+- [Project guide](talk/zero-bill-cloud-guide.pdf) with the design, test results, limits and licences
 
 ## Planned design
 
