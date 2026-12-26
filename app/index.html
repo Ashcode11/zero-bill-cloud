@@ -34,52 +34,56 @@ aside{display:flex;flex-direction:column;gap:16px;min-height:0;overflow:hidden;m
 .receipt .big{font-size:24px;font-weight:700}#lost.good{color:var(--leaf)}#lost.bad{color:var(--chilli)}
 #events{list-style:none;margin:0;padding:0;font-size:15px;color:var(--muted)}#events li{margin-bottom:5px}
 #events .good{color:var(--leaf)}#events .bad{color:var(--chilli)}#events .good,#events .bad{font-weight:600}
-footer{display:flex;align-items:center;gap:12px;padding:14px 28px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+footer{position:sticky;bottom:0;background:#fff;display:flex;align-items:center;gap:12px;padding:14px 28px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
 button{font:inherit;font-weight:700;font-size:19px;border:0;border-radius:9px;padding:12px 20px;background:var(--green);color:#fff;cursor:pointer}
 button#rush{background:var(--saffron);color:var(--ink)}button#kill{background:var(--chilli)}button#reset{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+button.next{outline:4px solid var(--saffron);outline-offset:3px;animation:next 1s ease-in-out infinite alternate}button#rush.next{outline-color:var(--green)}@keyframes next{to{outline-offset:6px}}
 button:disabled{opacity:.35;cursor:not-allowed}button:focus-visible{outline:4px solid var(--saffron);outline-offset:3px}
 kbd{font:600 14px "Courier New",monospace;opacity:.75;margin-left:8px}
 #msg{margin-left:auto;font-weight:600;font-size:17px;max-width:420px}#msg.bad{color:var(--chilli)}
 @media(max-width:1000px){body{height:auto}.chart{height:300px}main{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.flow{grid-template-columns:1fr}header p{display:none}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head>
 <body class="starting">
-<header><h1>Zero Bill Cloud</h1><p>Lunch rush on one laptop, with Floci</p><div id="status" role="status">Starting Floci</div></header>
+<header><h1 id="title">Zero Bill Cloud</h1><p id="tagline"></p><div id="status" role="status">Starting Floci</div></header>
 <main><div class="left">
 <section class="flow">
-<div class="stage" style="background:var(--peach)"><h2>Orders</h2><small>accepted</small><div class="num" id="accepted">0</div><small id="sending"></small></div>
+<div class="stage" style="background:var(--peach)"><h2 id="first">Students</h2><small id="firstNote">received</small><div class="num" id="accepted">0</div><small id="sending"></small></div>
 <div class="stage cloud"><h2>Queue</h2><small>SQS on Floci</small><div class="num" id="waiting">0</div><div id="dots" aria-hidden="true"></div></div>
 <div class="stage"><h2>Workers</h2><small id="rule"></small><div class="num" id="workers">0</div><div id="slots" aria-hidden="true"></div></div>
 <div class="stage cloud"><h2>Saved</h2><small>DynamoDB</small><div class="num" id="saved">0</div><small id="savedNote">rows stored</small></div>
 </section>
-<section class="chart"><div class="legend"><b>Orders in the queue</b><b class="w">Workers</b><b class="x">Floci down</b></div><div class="plot"><canvas id="chart" role="img" aria-label="Orders in the queue and workers over time"></canvas></div></section>
+<section class="chart"><div class="legend"><b id="legendQ">In the queue</b><b class="w">Workers</b><b class="x">Floci down</b></div><div class="plot"><canvas id="chart" role="img" aria-label="Queue length and workers over time"></canvas></div></section>
 </div>
-<aside><section class="receipt"><h2>CLOUD BILL</h2><p>One laptop, Lucknow</p><dl>
-<dt>Orders</dt><dd id="rOrders">0</dd><dt>Saved</dt><dd id="rSaved">0</dd><dt>Copies refused</dt><dd id="rDup">0</dd><dt>Crashes</dt><dd id="rCrash">0</dd>
+<aside><section class="receipt"><h2>CLOUD BILL</h2><p id="place"></p><dl>
+<dt id="rFirst">Received</dt><dd id="rOrders">0</dd><dt>Saved</dt><dd id="rSaved">0</dd><dt>Copies refused</dt><dd id="rDup">0</dd><dt>Crashes</dt><dd id="rCrash">0</dd>
 <div class="tear"></div><dt class="big">LOST</dt><dd class="big" id="lost">?</dd><div class="tear"></div>
 <dt class="big">TOTAL INR</dt><dd class="big">0.00</dd></dl></section>
 <ul id="events" aria-live="polite"></ul></aside></main>
-<footer><button id="rush">Start lunch rush<kbd>1</kbd></button><button id="kill">Kill Floci<kbd>2</kbd></button><button id="restart">Restart Floci<kbd>3</kbd></button><button id="count">Count orders<kbd>4</kbd></button><button id="reset">Reset</button><div id="msg" role="alert"></div></footer>
+<footer><button id="rush"><span id="rushText">Start rush</span><kbd>1</kbd></button><button id="kill">Kill Floci<kbd>2</kbd></button><button id="restart">Restart Floci<kbd>3</kbd></button><button id="count"><span id="countText">Count</span><kbd>4</kbd></button><button id="reset">Reset</button><div id="msg" role="alert"></div></footer>
 <script>
 const $=id=>document.getElementById(id), D=250;
 $('dots').innerHTML='<i></i>'.repeat(D/2); let busy=false, S=null, misses=0;
 const text=(id,v)=>{v=String(v); if($(id).textContent!==v) $(id).textContent=v;};
 function buttons(){const p=S&&S.phase, idle=S&&!S.sending&&!S.waiting&&!S.cooking;
   $('rush').disabled=busy||p!=='running'||S.sending>0; $('kill').disabled=busy||p!=='running'; $('restart').disabled=busy||p!=='down';
-  $('count').disabled=busy||p!=='running'||!S.accepted||!idle; $('reset').disabled=busy||!S||p==='starting';}
+  $('count').disabled=busy||p!=='running'||!S.accepted||!idle; $('reset').disabled=busy||!S||p==='starting';
+  // Light up the next step, so the presenter never gets stuck.
+  let n=''; if(!busy&&S){if(p==='down')n='restart';else if(p==='running'){if(!S.accepted&&!S.sending)n='rush';else if(!S.crashes&&S.waiting>=70)n='kill';else if(idle&&S.accepted&&!S.count)n='count';}}
+  ['rush','kill','restart','count'].forEach(b=>$(b).classList.toggle('next',b===n));}
 function draw(h){const c=$('chart'),r=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight; if(c.width!==Math.round(W*r)||c.height!==Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r);}
-  const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H); const L=44,R=44,T=12,B=H-10,n=120,x=i=>L+(W-L-R)*i/(n-1),max=Math.max(50,...h.map(p=>p[0]))*1.08,y=v=>B-(B-T)*v/max,yw=v=>B-(B-T)*v/9;
+  const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H); const L=44,R=44,T=12,B=H-10,n=120,x=i=>L+(W-L-R)*i/(n-1),max=Math.max(50,...h.map(p=>p[0]))*1.08,y=v=>B-(B-T)*v/max,yw=v=>B-(B-T)*v/(S.max_workers*1.12);
   g.font='600 14px "Avenir Next","Segoe UI",Carlito,sans-serif';g.lineWidth=1;g.strokeStyle='#C9D8D0';g.beginPath();g.moveTo(L,B);g.lineTo(W-R,B);g.stroke();
-  g.fillStyle='#A85A0A';g.textAlign='right';g.fillText(Math.round(max/1.08),L-8,y(max/1.08)+5);g.fillText('0',L-8,B);g.fillStyle='#1F7A5C';g.textAlign='left';g.fillText('8',W-R+8,yw(8)+5);
+  g.fillStyle='#A85A0A';g.textAlign='right';g.fillText(Math.round(max/1.08),L-8,y(max/1.08)+5);g.fillText('0',L-8,B);g.fillStyle='#1F7A5C';g.textAlign='left';g.fillText(S.max_workers,W-R+8,yw(S.max_workers)+5);
   if(h.length<2)return; g.fillStyle='#F0C4B4';h.forEach((p,i)=>{if(!p[2])g.fillRect(x(i)-(W-L-R)/n/2,T,(W-L-R)/n+1,B-T);});
   g.beginPath();g.moveTo(x(0),B);h.forEach((p,i)=>g.lineTo(x(i),y(p[0])));g.lineTo(x(h.length-1),B);g.fillStyle='rgba(242,140,40,.35)';g.fill();
   g.lineWidth=3;g.strokeStyle='#F28C28';g.beginPath();h.forEach((p,i)=>i?g.lineTo(x(i),y(p[0])):g.moveTo(x(i),y(p[0])));g.stroke();
   g.strokeStyle='#1F7A5C';g.beginPath();h.forEach((p,i)=>{if(i){g.lineTo(x(i),yw(h[i-1][1]));g.lineTo(x(i),yw(p[1]));}else g.moveTo(x(i),yw(p[1]));});g.stroke();}
-function show(s){S=s;document.body.className=s.phase; const q=s.waiting+s.cooking, down=s.phase==='down';
+function show(s){S=s;const w=s.words;text('tagline',w.tagline);text('title',w.title);text('place',w.place);if(document.title!==w.title)document.title=w.title;text('first',w.first);text('firstNote',w.many+' received');text('legendQ','Waiting '+w.many);text('rushText',w.button);text('countText','Count '+w.many);text('rFirst','Received');document.body.className=s.phase; const q=s.waiting+s.cooking, down=s.phase==='down';
   text('status',{running:'Floci is running',down:'Floci is down',starting:'Starting Floci'}[s.phase]);
-  text('accepted',s.accepted);text('sending',s.sending?(down?s.sending+' waiting':s.sending+' still coming'):'');
-  text('waiting',down?'?':q);text('workers',s.workers);text('rule',s.target+' orders per worker');text('saved',down?'?':s.saved);text('savedNote',down?'cannot check':'rows stored');
+  text('accepted',s.accepted);text('sending',s.sending?s.sending+' '+(down?w.stuck:w.coming):'');
+  text('waiting',down?'?':q);text('workers',s.workers);text('rule',s.target+' '+w.many+' per worker');text('saved',down?'?':s.saved);text('savedNote',down?'cannot check':'rows stored');
   [...$('dots').children].forEach((d,i)=>d.className=!down&&i<Math.ceil(q/2)?'on':'');
   if($('slots').children.length!==s.max_workers)$('slots').innerHTML='<i></i>'.repeat(s.max_workers);[...$('slots').children].forEach((d,i)=>d.className=i<s.workers?'on':'');
   text('rOrders',s.accepted);text('rSaved',down?'?':s.saved);text('rDup',s.duplicates);text('rCrash',s.crashes);
@@ -88,9 +92,9 @@ function show(s){S=s;document.body.className=s.phase; const q=s.waiting+s.cookin
   draw(s.history);buttons();}
 async function poll(){try{const r=await fetch('/api/state');show(await r.json());if(misses>3)note('');misses=0;}catch(e){if(++misses>3)note('The dashboard server has stopped. Run the start command again.',true);}setTimeout(poll,300);}
 function note(t,bad){$('msg').textContent=t;$('msg').className=bad?'bad':'';}
-async function act(name){if($(name).disabled)return;busy=true;buttons();note({kill:'Killing Floci...',restart:'Restarting Floci...',count:'Counting every order...',reset:'Starting again...'}[name]||'');
+async function act(name){if($(name).disabled)return;busy=true;buttons();note({kill:'Killing Floci...',restart:'Restarting Floci...',count:'Counting...',reset:'Starting again...'}[name]||'');
   try{const r=await fetch('/api/'+name,{method:'POST',headers:{'X-Zero-Bill':'1'}});const j=await r.json();
-    if(!r.ok)note(j.error,true);else if(name==='count'){show(await(await fetch('/api/state')).json());const c=S.count;note(c.lost?`${c.lost} of ${c.accepted} orders were lost.`:`All ${c.accepted} orders are in the database.`,!!c.lost);}else note('');}
+    if(!r.ok)note(j.error,true);else if(name==='count'){show(await(await fetch('/api/state')).json());const c=S.count;note(c.lost?`${c.lost} of ${c.accepted} ${S.words.many} were lost.`:`All ${c.accepted} ${S.words.many} are in the database.`,!!c.lost);}else note('');}
   catch(e){note('The dashboard server did not answer.',true);} busy=false;buttons();}
 ['rush','kill','restart','count','reset'].forEach(b=>$(b).onclick=()=>act(b));
 addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;const b={1:'rush',2:'kill',3:'restart',4:'count'}[e.key];if(b)act(b);});

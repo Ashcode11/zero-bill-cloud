@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
-# Start the lunch-rush dashboard on http://localhost:8088. Ctrl+C stops it and cleans up.
+# Start the dashboard on http://localhost:8088. Ctrl+C stops it and cleans up.
+# Usage: 20-dashboard.sh                    the lunch template
+#        20-dashboard.sh exam-form          a file in ./templates, without .json
+#        20-dashboard.sh path/to/mine.json  your own file
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TEMPLATE="${1:-lunch}"
+[ -f "$TEMPLATE" ] || TEMPLATE="$ROOT/templates/$TEMPLATE.json"
+export TEMPLATE PYTHONDONTWRITEBYTECODE=1
 # shellcheck source=/dev/null
 . "$ROOT/versions.env"
 export FLOCI_VERSION FLOCI_STORAGE_MODE

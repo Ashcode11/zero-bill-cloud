@@ -1,0 +1,25 @@
+{
+  "title": "Zero Bill Cloud",
+  "tagline": "Festival ticket sale on one laptop, with Floci",
+  "place": "One laptop, Lucknow",
+  "first": "Fans",
+  "one": "booking",
+  "many": "bookings",
+  "coming": "still booking",
+  "stuck": "still trying",
+  "button": "Open ticket sale",
+  "items": [
+    "Front row",
+    "Balcony",
+    "Standing"
+  ],
+  "rush": 500,
+  "double_every": 25,
+  "send_gap": 0.02,
+  "work_seconds": 0.25,
+  "per_worker": 10,
+  "max_workers": 12,
+  "queue": "bookings",
+  "table": "bookings",
+  "bucket": "tickets"
+}

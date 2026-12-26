@@ -45,6 +45,20 @@ one worker for every 10 waiting orders, up to 8. The page listens on this laptop
 Passed on 25 December 2026 on an 8 GB macOS arm64 laptop with Docker Desktop and Floci 2.5.0 (300 sent,
 300 found after a kill), and on Linux amd64 with the Floci 2.6.0 native binary.
 
+The crash test has already found a real problem: [a confirmed write could be lost](docs/durability-finding.md)
+with Floci's default DynamoDB file layout. This lab now uses the `per-table` layout.
+
+## Use it as a template
+
+Change the story, the numbers or the logic without touching the engine:
+
+```bash
+bash scripts/20-dashboard.sh exam-form   # or lunch, tickets, or your own file
+```
+
+Copy a file in [`templates`](templates), or put your logic in [`app/handler.py`](app/handler.py).
+See [how to make it yours](docs/CUSTOMISE.md).
+
 ## Crash demo
 
 The same idea in the terminal, for the queue only.

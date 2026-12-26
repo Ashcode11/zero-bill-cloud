@@ -22,6 +22,8 @@ import urllib.parse
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from handler import handle
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 UI_PORT = int(os.environ.get("UI_PORT", "8088"))
 FLOCI_PORT = 4566
@@ -29,14 +31,46 @@ IMAGE = "floci/floci:" + os.environ.get("FLOCI_VERSION", "2.5.0")
 STORAGE = os.environ.get("FLOCI_STORAGE_MODE", "wal")
 NAME, VOLUME = "zbc-dashboard", "zbc-dashboard-data"
 REGION, ACCOUNT = "ap-south-1", "000000000000"
-QUEUE_URL = "http://localhost:%d/%s/orders" % (FLOCI_PORT, ACCOUNT)
+WORDS = ("title", "tagline", "place", "first", "one", "many", "coming", "stuck", "button")
+LIMITS = {"rush": (1, 5000), "double_every": (0, 5000), "send_gap": (0, 5), "work_seconds": (0, 5), "per_worker": (1, 1000), "max_workers": (1, 32)}
 
-RUSH = 300          # orders in one lunch rush
-SEND_GAP = 0.03     # seconds between new orders
-COOK = 0.35         # seconds a worker spends on one order
-TARGET = 10         # waiting orders per worker, the KEDA-style rule
-MAX_WORKERS = 8
-MENU = ["Galouti kebab", "Biryani", "Sheermal", "Nihari kulcha", "Basket chaat", "Kulfi"]
+
+def load_template(path):
+    """Read a template file and explain any mistake in plain words."""
+    try:
+        with open(path, encoding="utf-8") as source:
+            data = json.load(source)
+    except OSError:
+        sys.exit("FAIL  template not found: %s" % path)
+    except ValueError as err:
+        sys.exit("FAIL  %s is not valid JSON: %s" % (path, err))
+    if not isinstance(data, dict):
+        sys.exit("FAIL  %s must contain one JSON object" % path)
+    bad = []
+    for key in WORDS:
+        if not isinstance(data.get(key), str) or not data[key].strip():
+            bad.append('"%s" must be text' % key)
+    for key, (low, high) in LIMITS.items():
+        value = data.get(key)
+        whole = key not in ("send_gap", "work_seconds")
+        if isinstance(value, bool) or not isinstance(value, int if whole else (int, float)) or not low <= value <= high:
+            bad.append('"%s" must be a %snumber from %s to %s' % (key, "whole " if whole else "", low, high))
+    for key in ("queue", "table", "bucket"):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,40}[a-z0-9]", str(data.get(key))):
+            bad.append('"%s" must be 3 to 42 lowercase letters, digits or hyphens' % key)
+    items = data.get("items")
+    if not isinstance(items, list) or not items or not all(isinstance(i, str) and i for i in items):
+        bad.append('"items" must be a list of names')
+    if bad:
+        sys.exit("FAIL  %s\n      " % path + "\n      ".join(bad))
+    return data
+
+
+T = load_template(os.environ.get("TEMPLATE") or os.path.join(HERE, "..", "templates", "lunch.json"))
+QUEUE, TABLE, BUCKET = T["queue"], T["table"], T["bucket"]
+RUSH, SEND_GAP, COOK = T["rush"], T["send_gap"], T["work_seconds"]
+TARGET, MAX_WORKERS = T["per_worker"], T["max_workers"]
+QUEUE_URL = "http://localhost:%d/%s/%s" % (FLOCI_PORT, ACCOUNT, QUEUE)
 
 
 class AwsError(Exception):
@@ -132,13 +166,16 @@ class Lab:
             self.clear()
             remove()
             docker("run", "-d", "--name", NAME, "-p", "127.0.0.1:%d:4566" % FLOCI_PORT, "-e", "FLOCI_STORAGE_MODE=" + STORAGE,
+                   # One log record per item. The default layout logs the whole table on every write, and
+                   # two workers saving together could lose a confirmed item if Floci was killed right then.
+                   "-e", "FLOCI_STORAGE_SERVICES_DYNAMODB_ITEM_LAYOUT=per-table",
                    "-v", VOLUME + ":/app/data", IMAGE)
             self.wait_up()
-            sqs("CreateQueue", QueueName="orders", Attributes={"VisibilityTimeout": "8"})
-            ddb("CreateTable", TableName="orders", BillingMode="PAY_PER_REQUEST",
+            sqs("CreateQueue", QueueName=QUEUE, Attributes={"VisibilityTimeout": "8"})
+            ddb("CreateTable", TableName=TABLE, BillingMode="PAY_PER_REQUEST",
                 KeySchema=[{"AttributeName": "order_id", "KeyType": "HASH"}],
                 AttributeDefinitions=[{"AttributeName": "order_id", "AttributeType": "S"}])
-            call("s3", "PUT", "/receipts", body=(
+            call("s3", "PUT", "/" + BUCKET, body=(
                 '<CreateBucketConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><LocationConstraint>%s'
                 '</LocationConstraint></CreateBucketConfiguration>' % REGION).encode())
             with self.lock:
@@ -180,10 +217,14 @@ class Lab:
             if not self.ready:
                 raise RuntimeError("Floci is not ready yet")
             if self.pending:
-                raise RuntimeError("A lunch rush is already running")
+                raise RuntimeError("A rush is already running")
             self.count = None
-            self.pending = [{"id": uuid.uuid4().hex, "item": MENU[i % len(MENU)]} for i in range(RUSH)]
-        self.event("Lunch rush: %d orders on the way" % RUSH)
+            self.pending = []
+            for i in range(RUSH):
+                order = {"id": uuid.uuid4().hex, "item": T["items"][i % len(T["items"])]}
+                twice = T["double_every"] and i % T["double_every"] == 0  # some people press the button twice
+                self.pending += [order, order] if twice else [order]
+        self.event("Rush started: %d %s" % (RUSH, T["many"]))
 
     def sender(self):
         while not self.stop.is_set():
@@ -217,9 +258,14 @@ class Lab:
                     continue
                 order = json.loads(got[0]["Body"])
                 time.sleep(COOK)
-                call("s3", "PUT", "/receipts/%s.json" % order["id"], body=json.dumps(order).encode())
                 try:
-                    ddb("PutItem", TableName="orders", Item={"order_id": {"S": order["id"]}, "item": {"S": order["item"]}},
+                    extra = {str(k): {"S": str(v)} for k, v in (handle(dict(order)) or {}).items() if k != "order_id"}
+                except Exception as err:  # a mistake in handler.py must not stop the worker
+                    self.event("handler.py failed: %s" % err, "bad")
+                    continue
+                call("s3", "PUT", "/%s/%s.json" % (BUCKET, order["id"]), body=json.dumps(order).encode())
+                try:
+                    ddb("PutItem", TableName=TABLE, Item=dict(extra, order_id={"S": order["id"]}, item={"S": order["item"]}),
                         ConditionExpression="attribute_not_exists(order_id)")
                 except AwsError as err:
                     if "ConditionalCheckFailed" not in str(err):
@@ -263,7 +309,7 @@ class Lab:
     def scan(self, count=False):
         total, found, start = 0, set(), None
         while True:
-            args = {"TableName": "orders"}
+            args = {"TableName": TABLE}
             args.update({"Select": "COUNT"} if count else {"ProjectionExpression": "order_id"})
             if start:
                 args["ExclusiveStartKey"] = start
@@ -278,7 +324,7 @@ class Lab:
         found, token = set(), ""
         while True:
             query = "list-type=2" if not token else "continuation-token=%s&list-type=2" % urllib.parse.quote(token, safe="")
-            xml = call("s3", "GET", "/receipts", query).decode()
+            xml = call("s3", "GET", "/" + BUCKET, query).decode()
             found.update(re.findall(r"<Key>([0-9a-f]+)\.json</Key>", xml))
             more = re.search(r"<NextContinuationToken>([^<]+)<", xml)
             if not more:
@@ -292,20 +338,20 @@ class Lab:
         if not up:
             raise RuntimeError("Restart Floci first")
         if not accepted:
-            raise RuntimeError("Start a lunch rush first")
+            raise RuntimeError("Start a rush first")
         attrs = sqs("GetQueueAttributes", QueueUrl=QUEUE_URL, AttributeNames=["All"])["Attributes"]
         if left or int(attrs["ApproximateNumberOfMessages"]) or int(attrs["ApproximateNumberOfMessagesNotVisible"]):
-            raise RuntimeError("Orders are still being cooked. Wait for the queue to empty")
+            raise RuntimeError("The queue is not empty yet. Wait a few seconds")
         rows, files = self.scan(), self.receipts()
         result = {"accepted": len(accepted), "lost": len(accepted - rows), "no_receipt": len(accepted - files), "extra": len(rows - accepted)}
         with self.lock:
             if epoch == self.epoch:
                 self.count = result
-        self.event("Counted %d orders: %d lost" % (result["accepted"], result["lost"]), "bad" if result["lost"] else "good")
+        self.event("Counted %d %s: %d lost" % (result["accepted"], T["many"], result["lost"]), "bad" if result["lost"] else "good")
 
     def state(self):
         with self.lock:
-            return {"phase": self.phase, "rush": RUSH, "sending": len(self.pending), "accepted": len(self.accepted),
+            return {"words": {k: T[k] for k in WORDS}, "phase": self.phase, "rush": RUSH, "sending": len(self.pending), "accepted": len(self.accepted),
                     "waiting": self.waiting, "cooking": self.cooking, "saved": self.saved, "duplicates": self.duplicates,
                     "crashes": self.crashes, "workers": self.workers if self.up else 0, "max_workers": MAX_WORKERS,
                     "target": TARGET, "count": self.count, "history": self.history, "events": self.events}

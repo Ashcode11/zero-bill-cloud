@@ -1,0 +1,26 @@
+{
+  "title": "Zero Bill Cloud",
+  "tagline": "The last night to submit, on one laptop with Floci",
+  "place": "One laptop, Lucknow",
+  "first": "Students",
+  "one": "form",
+  "many": "forms",
+  "coming": "still submitting",
+  "stuck": "still trying",
+  "button": "Start last-minute rush",
+  "items": [
+    "BCA Semester 3",
+    "BBA Semester 1",
+    "BCom Semester 5",
+    "BSc Semester 3"
+  ],
+  "rush": 300,
+  "double_every": 20,
+  "send_gap": 0.03,
+  "work_seconds": 0.35,
+  "per_worker": 10,
+  "max_workers": 8,
+  "queue": "forms",
+  "table": "forms",
+  "bucket": "slips"
+}

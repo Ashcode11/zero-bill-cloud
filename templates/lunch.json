@@ -1,0 +1,28 @@
+{
+  "title": "Zero Bill Cloud",
+  "tagline": "Lunch rush on one laptop, with Floci",
+  "place": "One laptop, Lucknow",
+  "first": "Orders",
+  "one": "order",
+  "many": "orders",
+  "coming": "still coming",
+  "stuck": "waiting",
+  "button": "Start lunch rush",
+  "items": [
+    "Galouti kebab",
+    "Biryani",
+    "Sheermal",
+    "Nihari kulcha",
+    "Basket chaat",
+    "Kulfi"
+  ],
+  "rush": 300,
+  "double_every": 0,
+  "send_gap": 0.03,
+  "work_seconds": 0.35,
+  "per_worker": 10,
+  "max_workers": 8,
+  "queue": "orders",
+  "table": "orders",
+  "bucket": "receipts"
+}
