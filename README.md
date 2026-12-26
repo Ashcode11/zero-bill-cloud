@@ -65,7 +65,7 @@ Passed on 25 December 2026 on an 8 GB macOS arm64 laptop with Docker Desktop and
 
 ## Slides and guide
 
-- [Slides](talk/zero-bill-cloud-slides.pptx) for a 14-minute talk
+- [Slides](talk/zero-bill-cloud-slides.pptx) for a 16-minute talk
 - [Project guide](talk/zero-bill-cloud-guide.pdf) with the problem, the design decisions, test results and ways to contribute
 
 ## Planned design
